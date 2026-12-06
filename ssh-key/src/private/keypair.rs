@@ -17,6 +17,9 @@ use super::EcdsaKeypair;
 #[cfg(all(feature = "alloc", feature = "ecdsa"))]
 use super::SkEcdsaSha2NistP256;
 
+#[cfg(feature = "guomi")]
+use super::Sm2Keypair;
+
 /// Private key data: digital signature key pairs.
 ///
 /// SSH private keys contain pairs of public and private keys for various
@@ -56,6 +59,10 @@ pub enum KeypairData {
     #[cfg(feature = "alloc")]
     SkEd25519(SkEd25519),
 
+    /// SM2 keypair.
+    #[cfg(feature = "guomi")]
+    Sm2(Sm2Keypair),
+
     /// Opaque keypair.
     #[cfg(feature = "alloc")]
     Other(OpaqueKeypair),
@@ -81,6 +88,8 @@ impl KeypairData {
             Self::SkEcdsaSha2NistP256(_) => Algorithm::SkEcdsaSha2NistP256,
             #[cfg(feature = "alloc")]
             Self::SkEd25519(_) => Algorithm::SkEd25519,
+            #[cfg(feature = "guomi")]
+            Self::Sm2(_) => Algorithm::Sm2,
             #[cfg(feature = "alloc")]
             Self::Other(key) => key.algorithm(),
         })
@@ -233,6 +242,8 @@ impl KeypairData {
     /// This is a sort of primitive pseudo-MAC used by the OpenSSH key format.
     // TODO(tarcieri): true randomness or a better algorithm?
     pub(super) fn checkint(&self) -> u32 {
+        #[cfg(feature = "guomi")]
+        let sm2_scalar;
         let bytes = match self {
             #[cfg(feature = "alloc")]
             Self::Dsa(dsa) => dsa.private().as_bytes(),
@@ -247,6 +258,11 @@ impl KeypairData {
             Self::SkEcdsaSha2NistP256(sk) => sk.key_handle(),
             #[cfg(feature = "alloc")]
             Self::SkEd25519(sk) => sk.key_handle(),
+            #[cfg(feature = "guomi")]
+            Self::Sm2(key) => {
+                sm2_scalar = key.private_bytes();
+                sm2_scalar.as_slice()
+            }
             #[cfg(feature = "alloc")]
             Self::Other(key) => key.private.as_ref(),
         };
@@ -276,6 +292,8 @@ impl KeypairData {
                 _ => Err(Error::AlgorithmUnknown),
             },
             Algorithm::Ed25519 => Ed25519Keypair::decode(reader).map(Self::Ed25519),
+            #[cfg(feature = "guomi")]
+            Algorithm::Sm2 => Sm2Keypair::decode(reader).map(Self::Sm2),
             #[cfg(feature = "alloc")]
             Algorithm::Rsa { .. } => RsaKeypair::decode(reader).map(Self::Rsa),
             #[cfg(all(feature = "alloc", feature = "ecdsa"))]
@@ -302,6 +320,8 @@ impl CtEq for KeypairData {
             (Self::Dsa(a), Self::Dsa(b)) => a.ct_eq(b),
             #[cfg(feature = "ecdsa")]
             (Self::Ecdsa(a), Self::Ecdsa(b)) => a.ct_eq(b),
+            #[cfg(feature = "guomi")]
+            (Self::Sm2(a), Self::Sm2(b)) => a.ct_eq(b),
             (Self::Ed25519(a), Self::Ed25519(b)) => a.ct_eq(b),
             #[cfg(feature = "alloc")]
             (Self::Encrypted(a), Self::Encrypted(b)) => a.ct_eq(b),
@@ -359,6 +379,8 @@ impl Encode for KeypairData {
             #[cfg(feature = "ecdsa")]
             Self::Ecdsa(key) => key.encoded_len()?,
             Self::Ed25519(key) => key.encoded_len()?,
+            #[cfg(feature = "guomi")]
+            Self::Sm2(key) => key.encoded_len()?,
             #[cfg(feature = "alloc")]
             Self::Encrypted(ciphertext) => return Ok(ciphertext.len()),
             #[cfg(feature = "alloc")]
@@ -385,6 +407,8 @@ impl Encode for KeypairData {
             #[cfg(feature = "ecdsa")]
             Self::Ecdsa(key) => key.encode(writer)?,
             Self::Ed25519(key) => key.encode(writer)?,
+            #[cfg(feature = "guomi")]
+            Self::Sm2(key) => key.encode(writer)?,
             #[cfg(feature = "alloc")]
             Self::Encrypted(ciphertext) => writer.write(ciphertext)?,
             #[cfg(feature = "alloc")]
@@ -411,6 +435,8 @@ impl TryFrom<&KeypairData> for public::KeyData {
             #[cfg(feature = "ecdsa")]
             KeypairData::Ecdsa(ecdsa) => public::KeyData::Ecdsa(ecdsa.into()),
             KeypairData::Ed25519(ed25519) => public::KeyData::Ed25519(ed25519.into()),
+            #[cfg(feature = "guomi")]
+            KeypairData::Sm2(sm2) => public::KeyData::Sm2(sm2.into()),
             #[cfg(feature = "alloc")]
             KeypairData::Encrypted(_) => return Err(Error::Encrypted),
             #[cfg(feature = "alloc")]

@@ -105,6 +105,8 @@ mod opaque;
 mod rsa;
 #[cfg(feature = "alloc")]
 mod sk;
+#[cfg(feature = "guomi")]
+mod sm2;
 
 pub use self::{
     ed25519::{Ed25519Keypair, Ed25519PrivateKey},
@@ -128,6 +130,9 @@ pub use self::ecdsa::{EcdsaKeypair, EcdsaPrivateKey};
 
 #[cfg(all(feature = "alloc", feature = "ecdsa"))]
 pub use self::sk::SkEcdsaSha2NistP256;
+
+#[cfg(feature = "guomi")]
+pub use self::sm2::Sm2Keypair;
 
 use crate::{Algorithm, Cipher, Error, Fingerprint, HashAlg, Kdf, PublicKey, Result, public};
 use cipher::Tag;
@@ -618,6 +623,8 @@ impl PrivateKey {
             Algorithm::Ecdsa { curve } => KeypairData::from(EcdsaKeypair::random(rng, curve)?),
             #[cfg(feature = "ed25519")]
             Algorithm::Ed25519 => KeypairData::from(Ed25519Keypair::random(rng)),
+            #[cfg(feature = "guomi")]
+            Algorithm::Sm2 => KeypairData::Sm2(Sm2Keypair::random(rng)),
             #[cfg(feature = "rsa")]
             Algorithm::Rsa { .. } => {
                 KeypairData::from(RsaKeypair::random(rng, DEFAULT_RSA_KEY_SIZE)?)
