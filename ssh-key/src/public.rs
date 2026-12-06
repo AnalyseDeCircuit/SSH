@@ -13,6 +13,8 @@ mod opaque;
 #[cfg(feature = "alloc")]
 mod rsa;
 mod sk;
+#[cfg(feature = "guomi")]
+mod sm2;
 mod ssh_format;
 
 pub use self::{ed25519::Ed25519PublicKey, key_data::KeyData, sk::SkEd25519};
@@ -31,6 +33,10 @@ pub use self::{ecdsa::EcdsaPublicKey, sk::SkEcdsaSha2NistP256};
 pub use crate::composite::MlDsa44Ed25519PublicKey;
 #[cfg(all(feature = "mldsa", feature = "p384"))]
 pub use crate::composite::MlDsa87P384PublicKey;
+#[cfg(feature = "guomi")]
+pub use self::sm2::Sm2PublicKey;
+#[cfg(feature = "guomi")]
+pub(crate) use self::sm2::SM2_USER_ID;
 
 pub(crate) use self::ssh_format::SshFormat;
 
@@ -466,6 +472,13 @@ impl From<MlDsa44Ed25519PublicKey> for PublicKey {
 #[cfg(all(feature = "mldsa", feature = "p384"))]
 impl From<MlDsa87P384PublicKey> for PublicKey {
     fn from(public_key: MlDsa87P384PublicKey) -> PublicKey {
+        KeyData::from(public_key).into()
+    }
+}
+
+#[cfg(feature = "guomi")]
+impl From<Sm2PublicKey> for PublicKey {
+    fn from(public_key: Sm2PublicKey) -> Self {
         KeyData::from(public_key).into()
     }
 }
