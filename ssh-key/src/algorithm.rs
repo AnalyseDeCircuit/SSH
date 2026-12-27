@@ -107,6 +107,9 @@ const SSH_MLDSA44_ED25519: &str = "ssh-mldsa44-ed25519";
 #[cfg(all(feature = "mldsa", feature = "p384"))]
 const SSH_MLDSA87_P384: &str = "ssh-mldsa87-p384";
 
+#[cfg(feature = "guomi")]
+const SM2: &str = "sm2";
+
 /// SSH key algorithms, i.e. digital signature algorithms used with SSH private/public keys.
 #[derive(Clone, Debug, Default, Eq, Hash, PartialEq, PartialOrd, Ord)]
 #[non_exhaustive]
@@ -150,6 +153,10 @@ pub enum Algorithm {
     #[cfg(all(feature = "mldsa", feature = "p384"))]
     MlDsa87P384,
 
+    /// SM2 with SM3 as used by openEuler OpenSSH.
+    #[cfg(feature = "guomi")]
+    Sm2,
+
     /// Other
     #[cfg(feature = "alloc")]
     Other(AlgorithmName),
@@ -169,6 +176,7 @@ impl Algorithm {
     /// - `sk-ssh-ed25519@openssh.com` (FIDO/U2F key)
     /// - `ssh-mldsa44-ed25519`
     /// - `ssh-mldsa87-p384`
+    /// - `sm2` (openEuler OpenSSH, with the `guomi` feature)
     ///
     /// Any other algorithms are mapped to the [`Algorithm::Other`] variant.
     ///
@@ -256,6 +264,8 @@ impl Algorithm {
             Algorithm::MlDsa44Ed25519 => SSH_MLDSA44_ED25519,
             #[cfg(all(feature = "mldsa", feature = "p384"))]
             Algorithm::MlDsa87P384 => SSH_MLDSA87_P384,
+            #[cfg(feature = "guomi")]
+            Algorithm::Sm2 => SM2,
             #[cfg(feature = "alloc")]
             Algorithm::Other(algorithm) => algorithm.as_str(),
         }
@@ -292,6 +302,8 @@ impl Algorithm {
             Algorithm::MlDsa44Ed25519 => CERT_MLDSA44_ED25519,
             #[cfg(all(feature = "mldsa", feature = "p384"))]
             Algorithm::MlDsa87P384 => CERT_MLDSA87_P384,
+            #[cfg(feature = "guomi")]
+            Algorithm::Sm2 => "sm2-cert",
             Algorithm::Other(algorithm) => return algorithm.certificate_type(),
         }
         .to_owned()
@@ -385,6 +397,8 @@ impl str::FromStr for Algorithm {
             SSH_MLDSA44_ED25519 => Ok(Algorithm::MlDsa44Ed25519),
             #[cfg(all(feature = "mldsa", feature = "p384"))]
             SSH_MLDSA87_P384 => Ok(Algorithm::MlDsa87P384),
+            #[cfg(feature = "guomi")]
+            SM2 => Ok(Algorithm::Sm2),
             #[cfg(feature = "alloc")]
             _ => Ok(Algorithm::Other(AlgorithmName::from_str(id)?)),
             #[cfg(not(feature = "alloc"))]

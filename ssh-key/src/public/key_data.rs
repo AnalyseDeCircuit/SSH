@@ -19,6 +19,9 @@ use super::MlDsa44Ed25519PublicKey;
 #[cfg(all(feature = "mldsa", feature = "p384"))]
 use super::MlDsa87P384PublicKey;
 
+#[cfg(feature = "guomi")]
+use super::Sm2PublicKey;
+
 #[cfg(feature = "sha2")]
 use crate::{Fingerprint, HashAlg};
 
@@ -60,6 +63,10 @@ pub enum KeyData {
     /// [PROTOCOL.u2f]: https://cvsweb.openbsd.org/src/usr.bin/ssh/PROTOCOL.u2f?annotate=HEAD
     SkEd25519(SkEd25519),
 
+    /// SM2 public key data.
+    #[cfg(feature = "guomi")]
+    Sm2(Sm2PublicKey),
+
     /// Certificate key as specified in [draft-ietf-sshm-cert].
     ///
     /// [draft-ietf-sshm-cert]: https://www.ietf.org/archive/id/draft-ietf-sshm-cert-01.html
@@ -90,6 +97,8 @@ impl KeyData {
             #[cfg(feature = "ecdsa")]
             Self::SkEcdsaSha2NistP256(_) => Algorithm::SkEcdsaSha2NistP256,
             Self::SkEd25519(_) => Algorithm::SkEd25519,
+            #[cfg(feature = "guomi")]
+            Self::Sm2(_) => Algorithm::Sm2,
             #[cfg(feature = "alloc")]
             Self::Certificate(cert) => cert.algorithm(),
             #[cfg(feature = "alloc")]
@@ -312,6 +321,8 @@ impl KeyData {
                 SkEcdsaSha2NistP256::decode(reader).map(Self::SkEcdsaSha2NistP256)
             }
             Algorithm::SkEd25519 => SkEd25519::decode(reader).map(Self::SkEd25519),
+            #[cfg(feature = "guomi")]
+            Algorithm::Sm2 => Sm2PublicKey::decode(reader).map(Self::Sm2),
             #[cfg(feature = "alloc")]
             Algorithm::Other(_) => OpaquePublicKey::decode_as(reader, algorithm).map(Self::Other),
             #[allow(unreachable_patterns)]
@@ -349,6 +360,8 @@ impl KeyData {
             #[cfg(feature = "ecdsa")]
             Self::SkEcdsaSha2NistP256(sk) => sk.encoded_len(),
             Self::SkEd25519(sk) => sk.encoded_len(),
+            #[cfg(feature = "guomi")]
+            Self::Sm2(key) => key.encoded_len(),
             #[cfg(feature = "alloc")]
             Self::Certificate(cert) => cert.encoded_len(),
             #[cfg(feature = "alloc")]
@@ -373,6 +386,8 @@ impl KeyData {
             #[cfg(feature = "ecdsa")]
             Self::SkEcdsaSha2NistP256(sk) => sk.encode(writer),
             Self::SkEd25519(sk) => sk.encode(writer),
+            #[cfg(feature = "guomi")]
+            Self::Sm2(key) => key.encode(writer),
             #[cfg(feature = "alloc")]
             Self::Certificate(cert) => cert.encode(writer),
             #[cfg(feature = "alloc")]
@@ -440,6 +455,13 @@ impl From<EcdsaPublicKey> for KeyData {
 impl From<Ed25519PublicKey> for KeyData {
     fn from(public_key: Ed25519PublicKey) -> KeyData {
         Self::Ed25519(public_key)
+    }
+}
+
+#[cfg(feature = "guomi")]
+impl From<Sm2PublicKey> for KeyData {
+    fn from(public_key: Sm2PublicKey) -> Self {
+        Self::Sm2(public_key)
     }
 }
 

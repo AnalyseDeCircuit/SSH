@@ -184,6 +184,10 @@ impl Signature {
                     .ok_or(encoding::Error::Length)?;
                 ecdsa_sig_size(ecdsa, EcdsaCurve::NistP384, false)?;
             }
+            #[cfg(feature = "guomi")]
+            Algorithm::Sm2 => {
+                sm2::dsa::Signature::from_der(&data).map_err(|_| Error::FormatEncoding)?;
+            }
             #[cfg(feature = "alloc")]
             Algorithm::Other(_) if !data.is_empty() => (),
             _ => return Err(encoding::Error::Length.into()),
@@ -377,6 +381,8 @@ impl Signer<Signature> for private::KeypairData {
             Self::MlDsa44Ed25519(keypair) => keypair.try_sign(message),
             #[cfg(all(feature = "mldsa", feature = "p384"))]
             Self::MlDsa87P384(keypair) => keypair.try_sign(message),
+            #[cfg(feature = "guomi")]
+            Self::Sm2(keypair) => keypair.try_sign(message),
             #[allow(unreachable_patterns)]
             _ => Err(self.algorithm()?.unsupported_error().into()),
         }
@@ -409,6 +415,8 @@ impl Verifier<Signature> for public::KeyData {
             Self::MlDsa44Ed25519(pk) => pk.verify(message, signature),
             #[cfg(all(feature = "mldsa", feature = "p384"))]
             Self::MlDsa87P384(pk) => pk.verify(message, signature),
+            #[cfg(feature = "guomi")]
+            Self::Sm2(pk) => pk.verify(message, signature),
             #[allow(unreachable_patterns)]
             _ => Err(self.algorithm().unsupported_error().into()),
         }
